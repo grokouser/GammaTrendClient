@@ -1548,7 +1548,7 @@ bool MainWindow::downloadFile(const QString &urlPath, const QString &savePath,
     if (!file.open(QIODevice::WriteOnly)) {
         QString err = QStringLiteral("Could not open file for writing: %1").arg(savePath);
         logError(QStringLiteral("downloadFile: %1").arg(err));
-        return;
+        return false;
     }
 
     qint64 downloadedBytes = 0;
