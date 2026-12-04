@@ -972,6 +972,12 @@ void MainWindow::testConnection()
     if (body.empty()) {
         QString err = QStringLiteral("Could not reach the HTTP API at %1.\nCheck that the server is running and the URL is correct.")
             .arg(QString::fromStdString(m_baseUrl));
+        // Hint: if using HTTPS with self-signed cert allowed unchecked,
+        // suggest checking the box.
+        if (m_baseUrl.rfind("https://", 0) == 0 && !m_allowSelfSignedSsl) {
+            err += QStringLiteral("\n\nTip: If the server uses a self-signed SSL certificate, check the "
+                                  "\"Allow self-signed SSL certificates\" checkbox and click Save URL, then try again.");
+        }
         logError(QStringLiteral("testConnection: %1").arg(err));
         QMessageBox::warning(this, QStringLiteral("Connection test failed"), err);
         return;
