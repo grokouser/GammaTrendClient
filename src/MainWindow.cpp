@@ -1336,6 +1336,35 @@ void MainWindow::loadChartAll(qint64 chartId)
         return;
     }
 
+    // The server returns URLs that already include the path prefix (e.g.
+    // "/api/chart-all/status/..."). httpGet/downloadFile re-add the prefix,
+    // so strip it here to avoid double paths like "/api//api/...".
+    QString pathPrefixStr;
+    {
+        std::string baseUrl = m_baseUrl;
+        size_t pathStart = baseUrl.find('/', 8);
+        if (pathStart != std::string::npos) {
+            pathPrefixStr = QString::fromStdString(baseUrl.substr(pathStart));
+        }
+    }
+    auto stripPathPrefix = [&](QString url) -> QString {
+        // Server returns URLs like "/api/chart-all/status/..." or
+        // "/api/downloads/...". Strip the path prefix (e.g. "/api") so
+        // httpGet/downloadFile can re-add it correctly.
+        if (!pathPrefixStr.isEmpty() && url.startsWith(pathPrefixStr + '/')) {
+            url = url.mid(pathPrefixStr.size());  // removes "/api" -> "/downloads/..."
+        }
+        if (url.startsWith('/')) {
+            url = url.mid(1);  // removes leading "/" -> "downloads/..."
+        }
+        return url;
+    };
+    statusUrl = stripPathPrefix(statusUrl);
+    downloadUrl = stripPathPrefix(downloadUrl);
+
+    logDebug(QStringLiteral("loadChartAll: statusUrl=%1 downloadUrl=%2 fileName=%3")
+        .arg(statusUrl).arg(downloadUrl).arg(fileName));
+
     // Step 2: Show progress dialog with two progress bars
     QDialog progressDialog(this);
     progressDialog.setWindowTitle(QStringLiteral("Chart All — Creating File"));
