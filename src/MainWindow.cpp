@@ -1450,7 +1450,11 @@ void MainWindow::loadChartAll(qint64 chartId)
         return;
     }
 
-    downloadFile(downloadUrl, savePath, downloadProgress, statusLabel);
+    if (!downloadFile(downloadUrl, savePath, downloadProgress, statusLabel)) {
+        closeBtn->setEnabled(true);
+        progressDialog.exec();
+        return;
+    }
 
     statusLabel->setText(QStringLiteral("Download complete! Saved to %1.").arg(savePath));
     closeBtn->setEnabled(true);
@@ -1514,7 +1518,7 @@ void MainWindow::loadChartAll(qint64 chartId)
         .arg(points.size()).arg(chartId));
 }
 
-void MainWindow::downloadFile(const QString &urlPath, const QString &savePath,
+bool MainWindow::downloadFile(const QString &urlPath, const QString &savePath,
                               QProgressBar *progressBar, QLabel *statusLabel)
 {
     std::string baseUrl = m_baseUrl;
@@ -1532,6 +1536,13 @@ void MainWindow::downloadFile(const QString &urlPath, const QString &savePath,
     httplib::Client cli(baseUrl);
     cli.set_connection_timeout(30);
     cli.set_read_timeout(300);
+
+    // Disable SSL certificate verification for HTTPS with self-signed certs,
+    // matching httpGet behavior (controlled by the checkbox).
+    if (baseUrl.rfind("https://", 0) == 0 && m_allowSelfSignedSsl) {
+        cli.enable_server_certificate_verification(false);
+        logDebug(QStringLiteral("downloadFile: SSL certificate verification disabled (self-signed allowed)."));
+    }
 
     QFile file(savePath);
     if (!file.open(QIODevice::WriteOnly)) {
@@ -1561,11 +1572,12 @@ void MainWindow::downloadFile(const QString &urlPath, const QString &savePath,
         if (res) err = QStringLiteral("HTTP %1 from server.").arg(res->status);
         logError(QStringLiteral("downloadFile: %1").arg(err));
         QMessageBox::warning(this, QStringLiteral("Download failed"), err);
-        return;
+        return false;
     }
 
     progressBar->setValue(100);
     statusLabel->setText(QStringLiteral("Download complete."));
+    return true;
 }
 
 QPixmap MainWindow::renderSnapshot(int w, int h)

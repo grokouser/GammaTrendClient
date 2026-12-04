@@ -76,7 +76,7 @@ private:
     void setSelectRange(double a, double b);
 
     // Download a file from the server with progress reporting.
-    void downloadFile(const QString &urlPath, const QString &savePath,
+    bool downloadFile(const QString &urlPath, const QString &savePath,
                       QProgressBar *progressBar, QLabel *statusLabel);
 
     // HTTP client helper (port 22438, or https://api.h3drms.com)
