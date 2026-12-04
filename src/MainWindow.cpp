@@ -320,7 +320,7 @@ void MainWindow::buildUi()
     ctrl->addWidget(btn7d, 0, 2);  ctrl->addWidget(btn30d, 0, 3);
     ctrl->addWidget(btnAll, 0, 4); ctrl->addWidget(expBtn, 0, 5);
     m_testBtn = new QPushButton(QStringLiteral("Test Connection"));
-    ctrl->addWidget(m_testBtn, 0, 6);
+    ctrl->addWidget(m_testBtn, 4, 8);
 
     m_showDetectorsBtn = new QPushButton(QStringLiteral("Show Detectors"));
     ctrl->addWidget(m_showDetectorsBtn, 0, 7);
@@ -944,6 +944,18 @@ void MainWindow::deleteLicense()
 
 void MainWindow::testConnection()
 {
+    // Read the URL directly from the text box (not just m_baseUrl, which only
+    // updates when Save URL is clicked). This lets users test whatever URL
+    // is currently typed in the URL field.
+    QString urlText = m_urlEdit->text().trimmed();
+    if (urlText.isEmpty()) {
+        QMessageBox::warning(this, QStringLiteral("Connection test failed"),
+            QStringLiteral("Server URL is empty. Please enter a URL and click Save URL."));
+        return;
+    }
+    m_baseUrl = urlText.toStdString();
+    m_allowSelfSignedSsl = m_cbAllowSelfSignedSsl->isChecked();
+
     // Warn when connecting to HTTPS with self-signed certificates allowed.
     if (m_baseUrl.rfind("https://", 0) == 0 && m_allowSelfSignedSsl) {
         QMessageBox::warning(this, QStringLiteral("SSL certificate warning"),
@@ -955,10 +967,10 @@ void MainWindow::testConnection()
             QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
     }
 
-    logDebug(QStringLiteral("testConnection: GET http://localhost:22438/detectors"));
+    logDebug(QStringLiteral("testConnection: GET %1/detectors").arg(QString::fromStdString(m_baseUrl)));
     std::string body = httpGet("detectors", 5);
     if (body.empty()) {
-        QString err = QStringLiteral("Could not reach the HTTP API at %1.\nCheck that the server is running on port 22438.")
+        QString err = QStringLiteral("Could not reach the HTTP API at %1.\nCheck that the server is running and the URL is correct.")
             .arg(QString::fromStdString(m_baseUrl));
         logError(QStringLiteral("testConnection: %1").arg(err));
         QMessageBox::warning(this, QStringLiteral("Connection test failed"), err);
@@ -966,7 +978,7 @@ void MainWindow::testConnection()
     }
     logDebug(QStringLiteral("testConnection: response=%1").arg(QString::fromStdString(body).left(200)));
     QMessageBox::information(this, QStringLiteral("Connection test success!"),
-        QStringLiteral("Successfully reached H3DPolarisServer HTTP API on port 22438."));
+        QStringLiteral("Successfully reached H3DPolarisServer HTTP API at %1.").arg(QString::fromStdString(m_baseUrl)));
 }
 
 void MainWindow::showDetectors()
